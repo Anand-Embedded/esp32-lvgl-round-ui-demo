@@ -52,15 +52,27 @@ extern lv_obj_t *ui_LabelSettingsStatus;
 
 void ui_ScreenSettings_screen_init(void);
 
+// ---- Screen: Climate (thermostat + touch-driven Boost Mode) -----------
+extern lv_obj_t *ui_ScreenClimate;
+extern lv_obj_t *ui_LabelThermostatState;
+extern lv_obj_t *ui_LabelRoomTemp;
+extern lv_obj_t *ui_LabelDeadband;
+extern lv_obj_t *ui_BtnBoost;
+extern lv_obj_t *ui_BtnBoostLabel;
+extern lv_obj_t *ui_LabelBoostStatus;
+
+void ui_ScreenClimate_screen_init(void);
+
 // ---- Shared ---------------------------------------------------------
-extern lv_obj_t *ui_screens[3];
+extern lv_obj_t *ui_screens[4];
 
 // Builds all screens (called once from setup()) and loads the Monitor
 // screen. Does not start any timers itself — see ui_events_init().
 void ui_init(void);
 
-// Cycles Monitor -> Detail -> Settings -> Monitor with a slide
-// transition. Wired to the physical BOOT-button handler in main.cpp.
+// Cycles Monitor -> Detail -> Settings -> Climate -> Monitor with a
+// slide transition. Wired to the physical BOOT-button handler in
+// main.cpp.
 void ui_next_screen(void);
 
 #ifdef __cplusplus

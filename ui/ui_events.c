@@ -15,6 +15,9 @@
 #include "sensor_sim.h"
 #include "stats.h"
 #include "storage_nvs.h"
+#include "climate_sim.h"
+#include "thermostat.h"
+#include "boost_mode.h"
 
 #include <stdio.h>
 
@@ -61,6 +64,24 @@ static void format_labels_from_stats(const stats_snapshot_t *s, const peak_value
     lv_label_set_text(ui_LabelOutlierBadge, s->last_sample_was_outlier ? "spike rejected" : "");
 }
 
+static void format_labels_from_climate(float room_temp_f, thermostat_state_t state, boost_state_t boost) {
+    char buf[32];
+
+    lv_label_set_text(ui_LabelThermostatState, state == THERMOSTAT_STATE_HEATING ? "HEATING" : "IDLE");
+    lv_obj_set_style_text_color(ui_LabelThermostatState,
+        state == THERMOSTAT_STATE_HEATING ? lv_color_hex(0xFF9F4F) : lv_color_hex(0x4FC3F7), 0);
+
+    snprintf(buf, sizeof(buf), "room: %.1f F", (double)room_temp_f);
+    lv_label_set_text(ui_LabelRoomTemp, buf);
+
+    if (boost.active) {
+        snprintf(buf, sizeof(buf), "boost: on (%us)", (unsigned)boost.seconds_remaining);
+    } else {
+        snprintf(buf, sizeof(buf), "boost: off");
+    }
+    lv_label_set_text(ui_LabelBoostStatus, buf);
+}
+
 static void refresh_timer_cb(lv_timer_t *timer) {
     LV_UNUSED(timer);
 
@@ -73,6 +94,12 @@ static void refresh_timer_cb(lv_timer_t *timer) {
 
     format_labels_from_reading(&reading);
     format_labels_from_stats(&snapshot, &peaks);
+
+    float room_temp_f = climate_sim_read_room_temp_f();
+    thermostat_update(room_temp_f);
+    boost_mode_tick(REFRESH_PERIOD_MS);
+
+    format_labels_from_climate(room_temp_f, thermostat_get_state(), boost_mode_get_state());
 }
 
 void ui_events_init(void) {
@@ -96,4 +123,13 @@ void ui_event_SliderBrightness(lv_event_t *e) {
     // Demo-only: no real backlight PWM pin is driven here. A real
     // build would call e.g. ledcWrite(BACKLIGHT_CHANNEL, value) from
     // this same handler.
+}
+
+void ui_event_BtnBoost(lv_event_t *e) {
+    LV_UNUSED(e);
+    boost_mode_toggle();
+    // No direct label update here — the refresh timer picks up the
+    // new state on its next tick (within REFRESH_PERIOD_MS), same as
+    // every other value on this screen. Keeps one code path
+    // responsible for what the labels say instead of two.
 }

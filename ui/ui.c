@@ -39,7 +39,15 @@ lv_obj_t *ui_SliderBrightness;
 lv_obj_t *ui_LabelBrightnessValue;
 lv_obj_t *ui_LabelSettingsStatus;
 
-lv_obj_t *ui_screens[3];
+lv_obj_t *ui_ScreenClimate;
+lv_obj_t *ui_LabelThermostatState;
+lv_obj_t *ui_LabelRoomTemp;
+lv_obj_t *ui_LabelDeadband;
+lv_obj_t *ui_BtnBoost;
+lv_obj_t *ui_BtnBoostLabel;
+lv_obj_t *ui_LabelBoostStatus;
+
+lv_obj_t *ui_screens[4];
 
 static lv_style_t style_screen_bg;
 static lv_style_t style_value_label;
@@ -217,16 +225,69 @@ void ui_ScreenSettings_screen_init(void) {
     lv_obj_align(ui_LabelSettingsStatus, LV_ALIGN_BOTTOM_MID, 0, -14);
 }
 
+void ui_ScreenClimate_screen_init(void) {
+    ui_ScreenClimate = make_screen();
+
+    lv_obj_t *title = lv_label_create(ui_ScreenClimate);
+    lv_obj_add_style(title, &style_value_label, 0);
+    lv_label_set_text(title, "Climate");
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 34);
+
+    ui_LabelThermostatState = lv_label_create(ui_ScreenClimate);
+    lv_obj_set_style_text_color(ui_LabelThermostatState, lv_color_hex(0x4FC3F7), 0);
+    lv_obj_set_style_text_font(ui_LabelThermostatState, &lv_font_montserrat_22, 0);
+    lv_label_set_text(ui_LabelThermostatState, "IDLE");
+    lv_obj_align(ui_LabelThermostatState, LV_ALIGN_CENTER, 0, -56);
+
+    ui_LabelRoomTemp = lv_label_create(ui_ScreenClimate);
+    lv_obj_add_style(ui_LabelRoomTemp, &style_caption_label, 0);
+    lv_label_set_text(ui_LabelRoomTemp, "room: --.- F");
+    lv_obj_align(ui_LabelRoomTemp, LV_ALIGN_CENTER, 0, -30);
+
+    ui_LabelDeadband = lv_label_create(ui_ScreenClimate);
+    lv_obj_add_style(ui_LabelDeadband, &style_hint_label, 0);
+    lv_label_set_text(ui_LabelDeadband, "on <68F  off >72F");
+    lv_obj_align(ui_LabelDeadband, LV_ALIGN_CENTER, 0, -12);
+
+    // Boost button is the touch-driven widget: the CST816S touch
+    // controller feeds LVGL's input device (see main.cpp), and this
+    // is an ordinary lv_btn responding to LV_EVENT_CLICKED like any
+    // other button in this UI — the BOOT-button-driven ui_next_screen
+    // still works everywhere else, touch only needs to reach this one
+    // widget to prove out.
+    ui_BtnBoost = lv_btn_create(ui_ScreenClimate);
+    lv_obj_set_size(ui_BtnBoost, 130, 40);
+    lv_obj_align(ui_BtnBoost, LV_ALIGN_CENTER, 0, 20);
+    lv_obj_set_style_bg_color(ui_BtnBoost, lv_color_hex(0x2A3540), 0);
+    lv_obj_set_style_radius(ui_BtnBoost, 20, 0);
+    lv_obj_add_event_cb(ui_BtnBoost, ui_event_BtnBoost, LV_EVENT_CLICKED, NULL);
+
+    ui_BtnBoostLabel = lv_label_create(ui_BtnBoost);
+    lv_label_set_text(ui_BtnBoostLabel, "Boost Mode");
+    lv_obj_center(ui_BtnBoostLabel);
+
+    ui_LabelBoostStatus = lv_label_create(ui_ScreenClimate);
+    lv_obj_add_style(ui_LabelBoostStatus, &style_caption_label, 0);
+    lv_label_set_text(ui_LabelBoostStatus, "boost: off");
+    lv_obj_align(ui_LabelBoostStatus, LV_ALIGN_CENTER, 0, 52);
+
+    lv_obj_t *hint = make_caption(ui_ScreenClimate, "BOOT: next screen");
+    lv_obj_add_style(hint, &style_hint_label, 0);
+    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -14);
+}
+
 void ui_init(void) {
     init_shared_styles();
 
     ui_ScreenMonitor_screen_init();
     ui_ScreenDetail_screen_init();
     ui_ScreenSettings_screen_init();
+    ui_ScreenClimate_screen_init();
 
     ui_screens[0] = ui_ScreenMonitor;
     ui_screens[1] = ui_ScreenDetail;
     ui_screens[2] = ui_ScreenSettings;
+    ui_screens[3] = ui_ScreenClimate;
 
     lv_scr_load(ui_ScreenMonitor);
 
@@ -235,6 +296,6 @@ void ui_init(void) {
 
 void ui_next_screen(void) {
     static uint8_t current = 0;
-    current = (current + 1) % 3;
+    current = (current + 1) % 4;
     lv_scr_load_anim(ui_screens[current], LV_SCR_LOAD_ANIM_MOVE_LEFT, 180, 0, false);
 }

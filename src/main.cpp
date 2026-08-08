@@ -13,6 +13,10 @@
 #include "sensor_sim.h"
 #include "stats.h"
 #include "storage_nvs.h"
+#include "touch_input.h"
+#include "climate_sim.h"
+#include "thermostat.h"
+#include "boost_mode.h"
 
 namespace {
 
@@ -26,6 +30,7 @@ lv_disp_draw_buf_t g_draw_buf;
 lv_color_t g_buf1[TFT_WIDTH * kDrawBufRows];
 
 lv_disp_drv_t g_disp_drv;
+lv_indev_drv_t g_indev_drv;
 
 uint32_t g_last_tick_ms = 0;
 uint32_t g_last_button_change_ms = 0;
@@ -41,6 +46,19 @@ void disp_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *color_
     tft.endWrite();
 
     lv_disp_flush_ready(drv);
+}
+
+// LVGL's indev contract: report the last known point even on
+// RELEASED, not just while PRESSED — LVGL uses that cached point for
+// its own release/click bookkeping (e.g. deciding whether a release
+// lands on the same widget the press started on).
+void touch_read_cb(lv_indev_drv_t *drv, lv_indev_data_t *data) {
+    LV_UNUSED(drv);
+
+    touch_sample_t sample = touch_input_poll();
+    data->point.x = sample.x;
+    data->point.y = sample.y;
+    data->state = sample.pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
 void poll_boot_button() {
@@ -83,9 +101,20 @@ void setup() {
     g_disp_drv.draw_buf = &g_draw_buf;
     lv_disp_drv_register(&g_disp_drv);
 
+    touch_input_init();
+    lv_indev_drv_init(&g_indev_drv);
+    g_indev_drv.type = LV_INDEV_TYPE_POINTER;
+    g_indev_drv.read_cb = touch_read_cb;
+    lv_indev_drv_register(&g_indev_drv);
+
     sensor_sim_init();
     stats_init();
     storage_init();
+
+    climate_sim_init();
+    thermostat_config_t thermo_config = {68.0f, 72.0f};
+    thermostat_init(thermo_config);
+    boost_mode_init();
 
     ui_init();
 
