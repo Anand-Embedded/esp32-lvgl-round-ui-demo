@@ -1,11 +1,9 @@
 # ESP32-S3 Round-Display LVGL UI Demo
 
-A compiling LVGL + TFT_eSPI demo for a round display on ESP32-S3, built
-to demonstrate the UI/application-logic separation pattern that comes
-up constantly in round-display client jobs (Elecrow, Waveshare, and
-similar boards) — plus, as of this update, capacitive-touch input
-handling and a temperature hysteresis control loop, the two pieces the
-original version didn't cover yet.
+A compiling LVGL + TFT_eSPI demo for a round display on ESP32-S3, showing
+a clean UI/application-logic split for round-display boards (Elecrow,
+Waveshare and similar), with capacitive-touch input and a temperature
+hysteresis control loop.
 
 ## What this is — and isn't
 
@@ -17,13 +15,12 @@ thermostat state machine, and a clean split between hand-written
 "SquareLine-convention" UI code and independent application logic.
 
 **Isn't:** a SquareLine Studio export. Nothing here was produced by
-the SquareLine Studio tool — I don't have a license for it yet. The
+the SquareLine Studio tool. The
 `ui/` folder is **hand-written to match SquareLine's generated-code
 convention** (`ui.c` / `ui.h` / `ui_events.c` / `ui_events.h` /
 `ui_helpers.c` / `ui_helpers.h`, `extern lv_obj_t*` per widget, a
-`ui_<Screen>_screen_init()` per screen) because that separation
-discipline — and being able to talk through it — is what client jobs
-in this space actually ask about. Every file that mirrors the
+`ui_<Screen>_screen_init()` per screen) so the
+UI layer stays familiar to teams that use SquareLine. Every file that mirrors the
 convention says so at the top.
 
 ## Stack
